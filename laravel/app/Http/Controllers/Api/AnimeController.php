@@ -35,12 +35,17 @@ class AnimeController extends Controller
         }
 
         // 排序
+        // 只允許白名單欄位，避免任意欄位排序造成錯誤或資訊外洩
+        $sortable = ['id', 'title', 'type', 'status', 'release_date', 'created_at', 'updated_at'];
         $sortBy = $request->input('sort_by', 'created_at');
-        $sortOrder = $request->input('sort_order', 'desc');
+        if (!in_array($sortBy, $sortable, true)) {
+            $sortBy = 'created_at';
+        }
+        $sortOrder = strtolower((string) $request->input('sort_order', 'desc')) === 'asc' ? 'asc' : 'desc';
         $query->orderBy($sortBy, $sortOrder);
 
-        // 分頁
-        $perPage = $request->input('per_page', 24);
+        // 分頁（限制 1–100 筆，避免一次撈出整張表）
+        $perPage = max(1, min(100, (int) $request->input('per_page', 24)));
         $animes = $query->paginate($perPage);
 
         return response()->json($animes);

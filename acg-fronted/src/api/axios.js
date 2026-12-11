@@ -2,7 +2,7 @@ import axios from 'axios'
 
 // 創建axios實例
 const api = axios.create({
-  baseURL: 'http://localhost:8000', // Laravel後端地址
+  baseURL: '', // 相對路徑：呼叫端自行帶 /api 前綴，由 gateway 反代到 Laravel
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',

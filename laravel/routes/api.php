@@ -4,6 +4,9 @@ use App\Http\Controllers\Api\AnimeController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+// 每個 IP 每分鐘最多 60 次
+Route::middleware('throttle:60,1')->group(function () {
+
 // 測試路由
 Route::get('/test', function () {
     return response()->json([
@@ -20,4 +23,6 @@ Route::prefix('animes')->group(function () {
     Route::get('/stats', [AnimeController::class, 'stats']);
     Route::get('/platforms', [AnimeController::class, 'platforms']);
     Route::get('/{id}', [AnimeController::class, 'show']);
+});
+
 });
