@@ -1,34 +1,30 @@
-FROM php:8.2-cli
+# 正式環境：php-fpm（不再使用 artisan serve），套件 --no-dev
+FROM php:8.2-fpm
 
-# 安裝系統依賴
-RUN apt-get update && apt-get install -y \
-    git \
-    curl \
-    libpng-dev \
-    libonig-dev \
-    libxml2-dev \
-    libicu-dev \
-    zip \
-    unzip \
-    libzip-dev \
-    && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip intl
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git curl unzip zip \
+    libpng-dev libonig-dev libxml2-dev libicu-dev libzip-dev \
+    && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip intl opcache \
+    && pecl install redis && docker-php-ext-enable redis \
+    && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && rm -rf /var/lib/apt/lists/*
 
-# 安裝 Redis 擴展
-RUN pecl install redis && docker-php-ext-enable redis
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# 安裝 Composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
-
-# 設定工作目錄
 WORKDIR /var/www/html
 
-# 複製啟動腳本並修正換行符
+# 先裝依賴以利快取
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --no-scripts --no-autoloader --prefer-dist
+
+COPY . .
+RUN composer dump-autoload --no-dev --optimize --no-scripts \
+    && mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache
+
 COPY docker-entrypoint.sh /usr/local/bin/
 RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh && chmod +x /usr/local/bin/docker-entrypoint.sh
 
-# 暴露端口
-EXPOSE 8000
-
-# 設定啟動腳本
+EXPOSE 9000
 ENTRYPOINT ["docker-entrypoint.sh"]
-CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+CMD ["php-fpm"]

@@ -1,0 +1,13 @@
+# 正式環境前端：多階段 build，產物由 nginx 提供，同時作為對外入口（/api 轉給 php-fpm）
+# build context = repo 根目錄（見 docker-compose.yml）
+FROM node:20-alpine AS build
+WORKDIR /app
+COPY acg-fronted/package*.json ./
+RUN npm ci --no-audit
+COPY acg-fronted/ ./
+RUN npm run build
+
+FROM nginx:1.27-alpine
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 80
